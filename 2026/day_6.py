@@ -45,34 +45,30 @@ class Grid:
 
     def label(self):
         # We're going to give each id a coordinate, starting at a corner and working round. Our first corner will get 0,0 arbitrarily
-        start = self.by_count[2][0]
-        self.coords = {start: complex(0, 0)}
+        id = self.by_count[2][0]
+        self.coords = {id: complex(0, 0)}
         edge = set(self.by_count[2]) | set(self.by_count[3])
-        by_count = self.by_count
 
         # Start with the top row:
-        id = start
-        last_id = start
         pos = complex(0, 0)
-        row_start = start
 
         while True:
             self.coords[id] = pos
-            # The next positions sorted by the fewest unknown connections so the first is along the row and the second (if present) is down.
-            # If there's only one we're at a corner
-            choices = sorted(
-                [light for light in self.connections[id] if light not in self.coords],
-                key=lambda x: len(self.connections[x]),
-            )
+
+            choices = [light for light in self.connections[id] if light not in self.coords]
 
             if len(choices) == 2:
-                next_id, down_id = choices
+                a, b = choices
+                if a in edge:
+                    next_id, down_id = a, b
+                else:
+                    next_id, down_id = b, a
+
                 self.coords[down_id] = pos + Directions.DOWN
             else:
                 self.coords[choices[0]] = pos + Directions.DOWN
                 break
 
-            last_id = id
             id = next_id
             pos = pos + Directions.RIGHT
         self.by_coords = {coord: id for id, coord in self.coords.items()}
