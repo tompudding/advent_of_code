@@ -43,7 +43,6 @@ class Grid:
         while True:
             self.coords[id] = pos
             row.append(id)
-
             choices = {light for light in self.connections[id] if light not in self.coords}
 
             if len(choices) < 2:
@@ -52,17 +51,23 @@ class Grid:
             id = (choices & edge).pop()
             pos = pos + Directions.RIGHT
 
-        y = 1
+        self.by_coords = {coord: id for id, coord in self.coords.items()}
+
+        # Subsequent rows are easy
+        width = int(max(c.real for c in self.coords.values())) + 1
+        y = 0
         while row:
-            # We've already placed the previous row, so there's only one choice left for each
-            row = [light for id in row for light in self.connections[id] if light not in self.coords]
+            new_row = []
+            for x, id in enumerate(row):
+                down_id = [light for light in self.connections[id] if light not in self.coords]
+
+                if len(down_id) == 1:
+                    self.coords[down_id[0]] = complex(x, y + 1)
+                    self.by_coords[complex(x, y + 1)] = down_id[0]
+                    new_row.append(down_id[0])
+            row = new_row
             y += 1
 
-            # Place every light in this row.
-            for x, id in enumerate(row):
-                self.coords[id] = complex(x, y)
-
-        self.by_coords = {coord: id for id, coord in self.coords.items()}
         self.width = max(c.real for c in self.coords.values()) + 1
         self.height = max(c.imag for c in self.coords.values()) + 1
 
@@ -78,7 +83,6 @@ class Grid:
 
         for flip in [False, True]:
             for rotation in Directions.all:
-
                 if all(
                     self.move(light_id, anchor_id, anchor_target, rotation, flip)
                     == target_positions[light_id]
@@ -97,7 +101,6 @@ class Grid:
         return self.move(light_id, self.anchor_id, self.anchor_target, self.rotation, self.flip)
 
     def move(self, light_id, anchor_id, anchor_target, rotation, flip):
-
         offset = self.coords[light_id] - self.coords[anchor_id]
 
         if flip:
