@@ -54,7 +54,7 @@ class Grid:
 
         y = 1
         while row:
-            # The next row is the one unplaced neighbour below each light, in the same order.
+            # We've already placed the previous row, so there's only one choice left for each
             row = [light for id in row for light in self.connections[id] if light not in self.coords]
             y += 1
 
@@ -70,23 +70,21 @@ class Grid:
         return self.by_coords[complex(self.width // 2, self.height // 2)]
 
     def orient(self, target_positions):
-        # Use the first reference light as the anchor everything else is measured from.
+
         reference_ids = list(target_positions)
         anchor_id = reference_ids[0]
         anchor_target = target_positions[anchor_id]
         other_ids = reference_ids[1:]
 
-        # There are only 8 possible orientations (4 rotations, each with or
-        # without a flip), so try them all.
         for flip in [False, True]:
             for rotation in Directions.all:
-                # Does this orientation put every other reference light where it belongs?
+
                 if all(
                     self.move(light_id, anchor_id, anchor_target, rotation, flip)
                     == target_positions[light_id]
                     for light_id in other_ids
                 ):
-                    # Found it: only now store the orientation on the grid.
+                    # Bango
                     self.anchor_id = anchor_id
                     self.anchor_target = anchor_target
                     self.rotation = rotation
@@ -99,7 +97,7 @@ class Grid:
         return self.move(light_id, self.anchor_id, self.anchor_target, self.rotation, self.flip)
 
     def move(self, light_id, anchor_id, anchor_target, rotation, flip):
-        # Where is this light relative to the anchor, in my coordinates?
+
         offset = self.coords[light_id] - self.coords[anchor_id]
 
         if flip:
