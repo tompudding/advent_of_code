@@ -31,58 +31,43 @@ class Grid:
         for id, connections in self.connections.items():
             self.by_count[len(connections)].append(id)
 
-    def get_centre(self):
-        current = self.connections
-        while len(edge := {p for p, connections in current.items() if len(connections) < 4}) > 1:
-            current = {p: [id for id in l if id not in edge] for p, l in current.items() if p not in edge}
-
-        if len(current) != 1:
-            print(len(current))
-
-            raise ValueError()
-
-        return list(current)[0]
-
-    def label(self):
-        # We're going to give each id a coordinate, starting at a corner and working round. Our first corner will get 0,0 arbitrarily
+        # We're going to give each id a coordinate, starting with the top row
         id = self.by_count[2][0]
-        self.coords = {id: complex(0, 0)}
+        self.coords = {}
         edge = set(self.by_count[2]) | set(self.by_count[3])
 
         # Start with the top row:
         pos = complex(0, 0)
+        row = []
 
         while True:
             self.coords[id] = pos
+            row.append(id)
 
-            choices = [light for light in self.connections[id] if light not in self.coords]
+            choices = {light for light in self.connections[id] if light not in self.coords}
 
-            if len(choices) == 2:
-                a, b = choices
-                if a in edge:
-                    next_id, down_id = a, b
-                else:
-                    next_id, down_id = b, a
-
-                self.coords[down_id] = pos + Directions.DOWN
-            else:
-                self.coords[choices[0]] = pos + Directions.DOWN
+            if len(choices) < 2:
                 break
 
-            id = next_id
+            id = (choices & edge).pop()
             pos = pos + Directions.RIGHT
+
+        y = 1
+        while row:
+            # The next row is the one unplaced neighbour below each light, in the same order.
+            row = [light for id in row for light in self.connections[id] if light not in self.coords]
+            y += 1
+
+            # Place every light in this row.
+            for x, id in enumerate(row):
+                self.coords[id] = complex(x, y)
+
         self.by_coords = {coord: id for id, coord in self.coords.items()}
+        self.width = max(c.real for c in self.coords.values()) + 1
+        self.height = max(c.imag for c in self.coords.values()) + 1
 
-        # Subsequent rows are easy
-        width = int(max(c.real for c in self.coords.values())) + 1
-
-        for y in range(width):
-            for x in range(width):
-                id = self.by_coords[complex(x, y)]
-                down_id = [light for light in self.connections[id] if light not in self.coords]
-                if len(down_id) == 1:
-                    self.coords[down_id[0]] = complex(x, y + 1)
-                    self.by_coords[complex(x, y + 1)] = down_id[0]
+    def get_centre(self):
+        return self.by_coords[complex(self.width // 2, self.height // 2)]
 
     def orient(self, target_positions):
         # Use the first reference light as the anchor everything else is measured from.
@@ -134,11 +119,8 @@ with open(sys.argv[1]) as file:
 
 
 grid = Grid(lights)
-print(len(grid.connections))
+
 print(grid.get_centre())
 
-grid.label()
-# grid.reference({1: complex(11, 20), 2: complex(10, 22), 3: complex(12, 20)})
 grid.orient({1: complex(47, 30), 2: complex(29, 59), 3: complex(56, 35)})
-# print(grid.get_reference_coord(7))
 print(grid.target_position(2026))
